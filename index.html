@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>memomo</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#FDF0F3">
+  <!-- iPhone / iPad アプリ化用 -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="memomo">
+</head>
+<body>
+  <div class="app-container">
+    <!-- 左側：サイドバー -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <h1>🌸 memomo</h1>
+        <button id="add-btn" class="btn primary-btn">＋ 新規メモ</button>
+      </div>
+
+      <!-- JSON書き出し・読み込みボタン -->
+      <div class="json-actions">
+        <button id="export-btn" class="btn secondary-btn" title="JSON形式で保存">📤 書き出し</button>
+        <button id="import-btn" class="btn secondary-btn" title="JSONファイルを読み込み">📥 読み込み</button>
+        <input type="file" id="import-file" style="display: none;">
+      </div>
+
+      <!-- フォルダ一覧セクション -->
+      <div class="folder-section">
+        <div class="section-title">
+          <span>📁 フォルダ</span>
+          <button id="add-folder-btn" class="icon-btn" title="新しいフォルダを作成">＋</button>
+        </div>
+        <ul id="folder-list" class="folder-list"></ul>
+      </div>
+
+      <!-- 検索バー -->
+      <div class="search-box">
+        <input type="text" id="search-input" placeholder="メモを検索...">
+      </div>
+
+      <!-- メモのリスト -->
+      <ul id="memo-list" class="memo-list"></ul>
+    </aside>
+
+    <!-- 右側：エディタエリア -->
+    <main class="editor-area">
+      <div id="editor-container" class="editor-container hidden">
+        <div class="editor-header">
+          <input type="text" id="memo-title" placeholder="タイトルを入力...">
+          <button id="delete-btn" class="btn danger-btn">削除</button>
+        </div>
+
+        <!-- ツールバー（更新日時・フォルダ選択・背景スタイル切り替え） -->
+        <div class="editor-toolbar">
+          <span id="updated-at" class="memo-meta">最終更新: -</span>
+
+          <div class="toolbar-controls">
+            <!-- フォルダ移動 -->
+            <label class="control-group">
+              <span>📁</span>
+              <select id="memo-folder-select" class="toolbar-select" title="フォルダを選択"></select>
+            </label>
+
+            <!-- 背景スタイル切り替え -->
+            <div class="paper-switcher" role="group" aria-label="背景スタイル">
+              <button type="button" class="paper-btn active" data-style="plain">無地</button>
+              <button type="button" class="paper-btn" data-style="lined">罫線</button>
+              <button type="button" class="paper-btn" data-style="grid">方眼</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 文字装飾・蛍光ペンツールバー -->
+        <div class="format-toolbar">
+          <!-- 太字 -->
+          <button type="button" id="bold-btn" class="format-btn" title="太字 (Ctrl+B)"><b>B</b></button>
+
+          <span class="toolbar-divider"></span>
+
+          <!-- 文字色 -->
+          <div class="color-group" title="文字色">
+            <span class="group-label">A</span>
+            <button type="button" class="color-dot text-dot" data-color="#4A3B3E" style="background-color: #4A3B3E;" title="標準（ダークブラウン）"></button>
+            <button type="button" class="color-dot text-dot" data-color="#D95D78" style="background-color: #D95D78;" title="ローズピンク"></button>
+            <button type="button" class="color-dot text-dot" data-color="#D64545" style="background-color: #D64545;" title="レッド"></button>
+            <button type="button" class="color-dot text-dot" data-color="#3B7DDD" style="background-color: #3B7DDD;" title="ブルー"></button>
+            <button type="button" class="color-dot text-dot" data-color="#2E9E6B" style="background-color: #2E9E6B;" title="グリーン"></button>
+          </div>
+
+          <span class="toolbar-divider"></span>
+
+          <!-- 蛍光ペン -->
+          <div class="color-group" title="蛍光ペン">
+            <span class="group-label">🖍️</span>
+            <button type="button" class="color-dot marker-dot clear-dot" data-bg="transparent" title="蛍光ペンを消す">✕</button>
+            <button type="button" class="color-dot marker-dot" data-bg="#FFF3A1" style="background-color: #FFF3A1;" title="イエローマーカー"></button>
+            <button type="button" class="color-dot marker-dot" data-bg="#FFD6E4" style="background-color: #FFD6E4;" title="ピンクマーカー"></button>
+            <button type="button" class="color-dot marker-dot" data-bg="#CCF5E1" style="background-color: #CCF5E1;" title="ミントマーカー"></button>
+            <button type="button" class="color-dot marker-dot" data-bg="#D4ECFF" style="background-color: #D4ECFF;" title="ブルーマーカー"></button>
+          </div>
+        </div>
+
+        <!-- 本文＋チェックリストのスクロール領域 -->
+        <div class="editor-body">
+          <!-- 本文エリア（リッチテキスト対応） -->
+          <div id="memo-content" class="rich-editor paper-plain" contenteditable="true" data-placeholder="ここにメモを入力してください..."></div>
+
+          <!-- チェックリストエリア -->
+          <section class="checklist-section">
+            <div class="checklist-header">
+              <span>☑️ チェックリスト</span>
+              <span id="checklist-progress" class="checklist-progress"></span>
+            </div>
+
+            <div class="checklist-input-row">
+              <input type="text" id="new-check-input" placeholder="リスト項目を追加（Enterで追加）...">
+              <button type="button" id="add-check-btn" class="btn primary-btn">追加</button>
+            </div>
+
+            <ul id="checklist-items" class="checklist-items"></ul>
+          </section>
+        </div>
+      </div>
+
+      <!-- メモ未選択時のメッセージ -->
+      <div id="empty-state" class="empty-state">
+        <p>左の「＋ 新規メモ」から作成するか、<br>リストからメモを選択してください 🌸</p>
+      </div>
+    </main>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
